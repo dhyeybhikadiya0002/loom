@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loom</title>
+<style>
+:root {
+  --bg: #0c1016; --panel: #131922; --panel2: #19212c; --line: #263142; --text: #e8edf3; --dim: #93a1b3; --faint: #5f6d7f;
+  --up: #34c38f; --half: #f1b44c; --down: #f46a6a; --accent: #7c8cff; --drift: #f1b44c;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #0f141c; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 18px; }
+.brand span { color: var(--dim); font-size: 13px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.chip { font: 12px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.chip.ok { color: var(--up); border-color: #24573f; } .chip.bad { color: var(--down); border-color: #6a2b2b; } .chip.warn { color: var(--half); border-color: #5f4a22; }
+main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; padding: 16px 20px 28px; max-width: 1500px; margin: 0 auto; }
+@media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+h2 .hint { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); }
+svg text { font-family: system-ui, sans-serif; }
+.topo { width: 100%; display: block; }
+.dev { cursor: pointer; }
+.dev rect { fill: var(--panel2); stroke: #3a4a61; stroke-width: 1.5; }
+.dev.failed rect { stroke: var(--down); stroke-dasharray: 5 4; fill: #2a1618; }
+.dev.drift rect { stroke: var(--drift); stroke-width: 2.2; }
+.dev:hover rect { stroke: var(--accent); }
+.link { cursor: pointer; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--dim); margin-top: 6px; }
+.legend i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.whatif { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; }
+.whatif.safe { border-color: #24573f; } .whatif.unsafe { border-color: #6a2b2b; color: #ffd7d7; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, select { font: 600 13px system-ui, sans-serif; color: var(--text); background: #223046; border: 1px solid #33476a; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button:hover { background: #2a3b56; }
+button.primary { background: #3b4bc8; border-color: #5565e6; }
+button.primary:hover { background: #4757d8; }
+button.fault { background: #33201f; border-color: #6a3330; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--dim); font-size: 13px; }
+.result { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; border: 1px solid var(--line); }
+.result.applied, .result.no-change { border-color: #24573f; color: #c9f2e1; }
+.result.aborted, .result.rolled-back, .result.failed { border-color: #6a2b2b; color: #ffd7d7; }
+.log { font: 12px/1.6 var(--mono); max-height: 300px; overflow: auto; }
+.log div { display: grid; grid-template-columns: 62px 44px 1fr; gap: 8px; border-bottom: 1px solid #18202b; padding: 1px 0; }
+.log .t { color: var(--faint); text-align: right; } .log .l { color: var(--dim); }
+.log .ok { color: var(--up); } .log .error { color: var(--down); } .log .warn { color: var(--half); }
+.diff { font: 12px/1.55 var(--mono); max-height: 320px; overflow: auto; }
+.diff details { border-bottom: 1px solid #1b2430; padding: 4px 0; }
+.diff summary { cursor: pointer; color: var(--text); }
+.diff .op { display: inline-block; min-width: 82px; } .op.missing { color: var(--up); } .op.changed { color: var(--half); } .op.unexpected { color: var(--down); }
+.diff pre { white-space: pre-wrap; color: var(--dim); margin: 6px 0; max-height: 200px; overflow: auto; }
+.empty { color: var(--faint); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; color: var(--dim); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 4px 6px; border-bottom: 1px solid #1b2430; font-family: var(--mono); }
+td.up { color: var(--up); } td.down { color: var(--down); }
+.problems { margin: 6px 0 0; padding-left: 18px; color: #ffc9c9; font-size: 12.5px; }
+footer { color: var(--faint); font-size: 12px; text-align: center; padding: 0 20px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#161d2b" stroke="#34446a"/>
+      <path d="M6 9h16M6 14h16M6 19h16" stroke="#3a4a6b" stroke-width="1.5"/><path d="M9 6v16M14 6v16M19 6v16" stroke="#7c8cff" stroke-width="2" stroke-linecap="round"/></svg>
+    <div><b>Loom</b><br><span>Intent-based automation for SR Linux leaf-spine fabrics</span></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main>
+  <div class="col">
+    <section class="panel">
+      <h2>Fabric <span class="hint">click a device or link for a what-if</span></h2>
+      <svg class="topo" id="topo" viewBox="0 0 900 360" role="img" aria-label="Fabric topology"></svg>
+      <div class="legend"><span><i style="background:var(--up)"></i>BGP up both ways</span><span><i style="background:var(--half)"></i>one side only</span><span><i style="background:var(--down)"></i>down</span><span><i style="background:var(--drift)"></i>device drifted from intent</span></div>
+      <div class="whatif" id="whatif"></div>
+    </section>
+    <section class="panel">
+      <h2>Change plan <span class="hint" id="plan-hint"></span></h2>
+      <div class="diff" id="plan"><span class="empty">Press Plan to compare the intent with the devices.</span></div>
+    </section>
+    <section class="panel">
+      <h2>BGP sessions <span class="hint" id="sess-hint"></span></h2>
+      <div id="sessions" style="max-height:380px;overflow:auto"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel">
+      <h2>Change</h2>
+      <div class="row">
+        <select id="intent" aria-label="Intent file"></select>
+        <button id="b-plan">Plan</button>
+        <button id="b-apply" class="primary">Apply</button>
+        <label class="check"><input type="checkbox" id="canary" checked> canary leaf first</label>
+      </div>
+      <div id="result"></div>
+      <p class="empty" style="margin:10px 0 0">Apply validates on every device first, then commits a canary leaf, then the rest, then verifies BGP. Any failure rolls every device back.</p>
+    </section>
+    <section class="panel" id="faults-panel">
+      <h2>Fault injection <span class="hint">simulator only</span></h2>
+      <div class="row">
+        <button class="fault" data-k="hand-edit-neighbor">Hand-delete a neighbor (leaf3)</button>
+        <button class="fault" data-k="hand-edit-asn">Typo a peer AS (spine1)</button>
+        <button class="fault" data-k="cut-cable">Cut cable spine1–leaf2</button>
+        <button class="fault" data-k="reject-commit">spine2 rejects next commit</button>
+        <button data-k="clear">Reconnect cables</button>
+      </div>
+      <p class="empty" style="margin:10px 0 0">Hand edits create drift. Loom spots it within seconds, and Apply repairs only the drifted device.</p>
+    </section>
+    <section class="panel">
+      <h2>Event log</h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+</main>
+<footer>Loom is a portfolio project. Unofficial; not made or endorsed by Nokia. Simulated routers unless pointed at a real lab.</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let S = null, failed = new Set(), loaded = false, lastResultT = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+$("b-plan").onclick = async () => renderPlan(await api("/api/plan", {}));
+$("b-apply").onclick = async () => { try { await api("/api/apply", { canary: $("canary").checked }); } catch (e) { alert(e.message); } poll(); };
+$("intent").onchange = async (e) => { await api("/api/intent", { name: e.target.value }); failed.clear(); $("plan").innerHTML = '<span class="empty">Intent changed. Press Plan.</span>'; poll(); };
+document.querySelectorAll("#faults-panel button").forEach((b) => b.onclick = async () => { await api("/api/fault", { kind: b.dataset.k }); poll(); });
+
+function renderPlan(p) {
+  const devs = Object.entries(p.devices);
+  const changed = p.changed;
+  $("plan-hint").textContent = changed.length ? `${changed.length} device(s) to change` : "no changes";
+  if (!changed.length && !Object.keys(p.errors).length) { $("plan").innerHTML = '<span class="empty">Every device matches the intent.</span>'; return; }
+  let html = Object.entries(p.errors).map(([d, e]) => `<div class="op unexpected">${esc(d)}: cannot read (${esc(e)})</div>`).join("");
+  for (const [name, d] of devs) {
+    if (!d.commands) continue;
+    const lines = d.diffs.map((x) => `<div><span class="op ${x.op}">${x.op}</span>${esc(x.path)}</div>`).join("") + (d.more ? `<div class="empty">… ${d.more} more</div>` : "");
+    html += `<details><summary><b>${esc(name)}</b> — ${d.commands} command(s), ${d.diffs.length + d.more} difference(s)</summary>${lines}<pre>${esc(d.cli)}</pre></details>`;
+  }
+  $("plan").innerHTML = html;
+}
+
+function topo(s) {
+  const W = 900, H = 360, spines = s.devices.filter((d) => d.role === "spine"), leaves = s.devices.filter((d) => d.role === "leaf");
+  const pos = {};
+  const place = (list, y) => list.forEach((d, i) => pos[d.name] = { x: (W / (list.length + 1)) * (i + 1), y });
+  place(spines, 70); place(leaves, 280);
+  const col = { up: "var(--up)", half: "var(--half)", down: "var(--down)" };
+  let g = "";
+  for (const l of s.links) {
+    const a = pos[l.spine], b = pos[l.leaf]; if (!a || !b) continue;
+    const isFailed = failed.has(l.key) || failed.has(l.spine) || failed.has(l.leaf);
+    const dash = l.cable_down || isFailed ? ' stroke-dasharray="6 5"' : "";
+    g += `<g class="link" data-k="${esc(l.key)}"><line x1="${a.x}" y1="${a.y + 22}" x2="${b.x}" y2="${b.y - 22}" stroke="transparent" stroke-width="12"/>
+      <line x1="${a.x}" y1="${a.y + 22}" x2="${b.x}" y2="${b.y - 22}" stroke="${isFailed ? "var(--faint)" : col[l.state]}" stroke-width="2.4"${dash}><title>${esc(l.spine + " " + l.spine_port + " ↔ " + l.leaf + " " + l.leaf_port + "  " + l.prefix + "  BGP " + l.state)}</title></line></g>`;
+  }
+  for (const d of s.devices) {
+    const p = pos[d.name], cls = ["dev", d.drift ? "drift" : "", failed.has(d.name) ? "failed" : ""].join(" ");
+    g += `<g class="${cls}" data-k="${esc(d.name)}" transform="translate(${p.x - 62},${p.y - 22})"><rect width="124" height="44" rx="8"/>
+      <text x="62" y="19" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="600">${esc(d.name)}${d.drift ? " ⚠" : ""}</text>
+      <text x="62" y="35" text-anchor="middle" fill="var(--dim)" font-size="11">AS ${d.asn} · ${esc(d.loopback)}</text>
+      <title>${esc(d.name)}${d.drift ? ": config drifted from intent" : ""}</title></g>`;
+  }
+  g += `<text x="16" y="74" fill="var(--faint)" font-size="11">SPINES</text><text x="16" y="284" fill="var(--faint)" font-size="11">LEAVES</text>`;
+  $("topo").innerHTML = g;
+  $("topo").querySelectorAll(".dev, .link").forEach((el) => el.onclick = () => { const k = el.dataset.k; failed.has(k) ? failed.delete(k) : failed.add(k); whatIf(); render(); });
+}
+
+async function whatIf() {
+  const w = await api("/api/whatif?fail=" + encodeURIComponent([...failed].join(",")));
+  const el = $("whatif");
+  el.className = "whatif " + (failed.size ? (w.safe ? "safe" : "unsafe") : "");
+  const spof = S && S.spof.length ? ` Single points of failure: ${S.spof.map(esc).join(", ")}.` : " No single point of failure.";
+  el.innerHTML = (failed.size ? `<b>What if:</b> ${esc(w.summary)}` : `${esc(w.summary)}${spof}`) + (failed.size ? ` <a href="#" id="wi-clear" style="color:var(--accent)">clear</a>` : "");
+  const c = $("wi-clear"); if (c) c.onclick = (e) => { e.preventDefault(); failed.clear(); whatIf(); render(); };
+}
+
+function render() {
+  const s = S; if (!s) return;
+  const v = s.verify || {};
+  const drift = (s.drift || {}).changed || [];
+  $("chips").innerHTML = [
+    `<span class="chip">${s.target === "sim" ? "simulated SR Linux" : "SR Linux lab"}</span>`,
+    `<span class="chip">${esc(s.fabric)} · ${esc(s.intent)}</span>`,
+    `<span class="chip ${v.ok ? "ok" : "bad"}">BGP ${v.up ?? 0}/${v.expected ?? 0}</span>`,
+    `<span class="chip ${drift.length ? "warn" : "ok"}">${drift.length ? "drift: " + drift.map(esc).join(", ") : "in sync with intent"}</span>`,
+    s.busy ? `<span class="chip warn">applying…</span>` : ""].join("");
+  if (!loaded) {
+    $("intent").innerHTML = s.intents.map((i) => `<option ${i === s.intent ? "selected" : ""}>${esc(i)}</option>`).join("");
+    $("faults-panel").style.display = s.sim ? "" : "none";
+    loaded = true;
+  }
+  $("b-apply").disabled = s.busy;
+  topo(s);
+  const r = s.last_result;
+  if (r && r.t !== lastResultT) {
+    if (lastResultT !== null) { $("plan").innerHTML = `<span class="empty">Change finished (${esc(r.status)}). Press Plan to compare again.</span>`; $("plan-hint").textContent = ""; }
+    lastResultT = r.t;
+  }
+  $("result").innerHTML = r ? `<div class="result ${r.status}"><b>${esc(r.status)}</b> — ${esc(r.message)}</div>` : "";
+  const sess = (v.sessions || []).filter((x) => x.peer);
+  $("sess-hint").textContent = `${v.up ?? 0} of ${v.expected ?? 0} expected up`;
+  $("sessions").innerHTML = (v.problems || []).length
+    ? `<ul class="problems">${v.problems.slice(0, 8).map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`
+    : `<span class="empty">All expected sessions are established and every loopback is reachable.</span>`;
+  if (sess.length) $("sessions").innerHTML += `<table style="margin-top:8px"><tr><th>Device</th><th>Peer</th><th>State</th><th>Routes in</th></tr>${sess.map((x) =>
+    `<tr><td>${esc(x.device)}</td><td>${esc(x.peer)}</td><td class="${x.state === "established" ? "up" : "down"}">${esc(x.state)}</td><td>${x.received}</td></tr>`).join("")}</table>`;
+  const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  const t0 = s.events.length ? s.events[0].t : 0;
+  log.innerHTML = s.events.map((e) => `<div><span class="t">${new Date(e.t * 1000).toLocaleTimeString("en-GB")}</span><span class="l ${e.level}">${e.level}</span><span class="${e.level}">${esc(e.msg)}</span></div>`).join("");
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+
+async function poll() {
+  try { S = await api("/api/state"); render(); if (!$("whatif").innerHTML) whatIf(); } catch (e) { $("chips").innerHTML = '<span class="chip bad">no connection</span>'; }
+}
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Intent for a small data-centre fabric. Loom turns this into SR Linux config.
+# Every leaf connects to every spine. eBGP runs on every link (RFC 7938 style).
+#
+# Device ids decide addresses. Keep an id when you edit the list,
+# so existing links never get renumbered.
+fabric:
+  name: dc1
+  loopbacks: 10.0.0.0/24      # one /32 per device (system0)
+  links: 10.1.0.0/22          # one /31 per leaf-spine link
+  spine_asn: 65100            # all spines share one AS
+  leaf_asn_base: 65100        # leaf N gets AS 65100 + N
+  leaf_uplink_port: 49        # leaf uplinks start at ethernet-1/49
+  max_spines: 8
+
+spines:
+  - {name: spine1, id: 1}
+  - {name: spine2, id: 2}
+
+leaves:
+  - {name: leaf1, id: 1}
+  - {name: leaf2, id: 2}
+  - {name: leaf3, id: 3}
+  - {name: leaf4, id: 4}

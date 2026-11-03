@@ -1,0 +1,20 @@
+# The same fabric with one more leaf. Use it to see a small, safe change plan.
+fabric:
+  name: dc1
+  loopbacks: 10.0.0.0/24
+  links: 10.1.0.0/22
+  spine_asn: 65100
+  leaf_asn_base: 65100
+  leaf_uplink_port: 49
+  max_spines: 8
+
+spines:
+  - {name: spine1, id: 1}
+  - {name: spine2, id: 2}
+
+leaves:
+  - {name: leaf1, id: 1}
+  - {name: leaf2, id: 2}
+  - {name: leaf3, id: 3}
+  - {name: leaf4, id: 4}
+  - {name: leaf5, id: 5}
